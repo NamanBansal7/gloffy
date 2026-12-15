@@ -8,14 +8,14 @@ version = "0.1.0"
 description = "Synced lyrics and music-reactive screen-edge glow for Spotify on Linux Mint (Wayland/X11)"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = {text = "GPL-3.0"}
 authors = [
     {name = "Naman", email = "naman@example.com"}
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: End Users/Desktop",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",

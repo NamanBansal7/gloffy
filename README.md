@@ -235,7 +235,7 @@ QT_QPA_PLATFORM=xcb python3 -m app.main
 
 ## License
 
-MIT License - see LICENSE file for details.
+GNU General Public License v3.0 - see LICENSE file for details.
 
 ## Credits
 
