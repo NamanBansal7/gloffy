@@ -1,0 +1,33 @@
+# lyric-glow-overlay configuration
+# Copy to ~/.config/lyric-glow-overlay/config.toml and modify
+
+[overlay]
+lyric_position = "center"
+lyric_font_size = 36
+lyric_font_family = "Sans"
+lyric_color = "#ffffff"
+lyric_shadow = true
+lyric_transition = "fisheye" # "cascade", "wall", "blur", "fisheye"
+
+[glow]
+enabled = true
+style = "plasma"                # Lumn-inspired album-colored plasma rim
+position = "both"
+width_px = 18
+intensity = 0.65
+colors = ["#ff6600", "#ff3300"]
+beat_threshold = 0.3
+
+[audio]
+device = "auto"
+fft_size = 1024
+sample_rate = 44100
+
+[lrclib]
+user_agent = "lyric-glow-overlay/0.1.0 (https://github.com/example/lyric-glow-overlay)"
+cache_dir = "~/.cache/lyric-glow-overlay/lrclib"
+timeout_s = 10.0
+
+[general]
+update_interval_ms = 50
+log_level = "INFO"

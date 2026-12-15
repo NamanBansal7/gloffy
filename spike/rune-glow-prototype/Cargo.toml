@@ -1,0 +1,26 @@
+[package]
+name = "rune-glow-prototype"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rune = { path = "/home/naman/rune/crates/rune", default-features = true, features = ["tooling"] }
+bytemuck = "1"
+rune-fx = { path = "/home/naman/rune/crates/rune-fx" }
+wgpu = { version = "~30.0.1", default-features = false, features = ["std", "parking_lot", "wgsl", "vulkan"] }
+serde_json = "1"
+
+# Rune carries workspace-local fixes to these crates. A downstream app needs the
+# same patches while testing this local Rune checkout.
+[patch.crates-io]
+wgpu-hal = { path = "/home/naman/rune/vendor/wgpu-hal" }
+winit = { path = "/home/naman/rune/vendor/winit" }
+sctk-adwaita = { path = "/home/naman/rune/vendor/sctk-adwaita" }
+parley_engine = { path = "/home/naman/rune/vendor/parley_engine" }
+accesskit_windows = { path = "/home/naman/rune/vendor/accesskit_windows" }
+accesskit_macos = { path = "/home/naman/rune/vendor/accesskit_macos" }
+
+[dev-dependencies]
+naga = { version = "30.0.1", features = ["wgsl-in"] }
+

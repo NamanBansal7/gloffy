@@ -1,0 +1,161 @@
+{
+  "project": "lyric-glow-overlay",
+  "status": "IN_PROGRESS",
+  "updated_at": "2026-12-11",
+  "summary": "Rune glow is visible. The live probe reports healthy capture (median mono RMS 0.003987), and 16 detected beats over 10 seconds with 0.544s median spacing, roughly 110 BPM. The detector interval fix filters synthetic subdivision peaks. Following user feedback that the glow is too thin and dim, the Rune rim now has a wider config-driven band, higher default intensity, and a stronger opacity/color pulse. Both active user config and project defaults are set to 18px and 0.95 intensity. The sidecar was rebuilt and is ready for desktop review. The user spotted a gap between the display edge and the glow. A regression test confirmed the glow bounds were inset by the configured 18px; all edge modes now anchor to the display perimeter with square outer corners while width controls inward thickness. The user asked for glow motion speed to follow beats. Rune now integrates a smooth motion clock scaled by detected beat period, with a short acceleration on each beat; the six Rust tests pass and the release sidecar was rebuilt. After the user said the beat response still felt weak, the response was strengthened: detected beats now accelerate motion up to 3x at the reference tempo, increase rim thickness/bloom and boost color/opacity more strongly. Six Rust tests pass and the release sidecar was rebuilt. User reported the strengthened reaction still was not perceptible. The pulse is now substantially bolder and lasts 0.5s: stronger color/opacity gain, a larger rim swell and bloom, a 0.22-cycle beat color shift, and up to 5x motion speed on a full hit at reference tempo. Six Rust tests pass; release sidecar rebuilt. Latest standalone probe while music played captured median mono RMS 0.003801 and detected 21 beats in 10s (0.469s median interval, about 128 BPM). Thus audio routing and detector work standalone; the app session provided earlier logged near-silence and no beat events. Need compare app and standalone probe concurrently during the same playback. Root cause of the app-only silence is fixed: BeatDetector passed (_default_sink, monitor_sources) into _select_monitor_source in reversed order, so PULSE_SOURCE stayed unset before PortAudio opened. It now selects and retains the intended monitor source through stream shutdown. A regression test failed before the fix and passes after; full Python suite passes. User verified on desktop after the Pulse source fix: app input RMS ranges around 0.02–0.27 while audio plays, and repeated BeatDetector → LyricGlowApp → RuneOverlay beat messages confirm end-to-end beat delivery. Remaining step is visual confirmation of pulse perceptibility. User asked for more album-cover colors. Palette extraction now produces five colors, the shader uses all five in its moving gradient, and cached three-color palettes are re-extracted. Palette/contracts tests pass, all six Rune tests pass, and the release sidecar rebuilt. User asked to make the beat response a little subtler now that audio capture works. Reduced pulse duration/gain, peak speed boost (5x to 3.6x at reference tempo), bloom/thickness swell, and color/opacity accents. Six Rust tests pass and release sidecar rebuilt. User asked for more transparency. Active intensity and defaults are now 0.65 (was 0.95), and shader beat opacity gain is reduced so stronger beat hits remain translucent. Six Rust tests and config/contracts tests pass; release sidecar rebuilt. Lyric transitions are now selectable in config: cascade (default word-by-word entrance), wall (slide with a subtle alternating tilt), blur replacement, and fisheye-inspired scale-pop. The macOS Verci Metal shader binaries cannot run in Rune/Linux, so the transition ideas are implemented with Rune-native effects. Incoming sidecar updates are marked animated so keyed lyric transitions execute. Rust tests (6) and the full Python suite pass; release sidecar rebuilt.  Follow-up diagnosis found why the selected lyric effect appeared unchanged: the project config had lyric_transition=fisheye, but the higher-priority XDG config still had cascade. The active XDG config is now aligned to fisheye. Startup logs report the selected config path and mode; Rune reports the mode received from Python. Added a regression test for the settings protocol and config-source logging. Full Python suite passes, seven Rust tests pass, and the release sidecar rebuilt.  User asked to center lyrics and enlarge them. Active XDG config, project config, generated defaults, Settings defaults, and README now use lyric_position=center and lyric_font_size=36. Effective config probe confirms center/36/fisheye; 38 config/contracts tests pass.  Added progressive karaoke-style word highlighting. Python estimates active word index from the current and next LRC line timestamps and sends that index to Rune only when it changes. The Rune lyric renderer colors already-sung/current words using extracted album-cover palette colors, emphasizes the current word, and dims upcoming words. Exact phoneme-level synchronization is unavailable from line-timed LRC, so word timing is evenly estimated across each line interval. Full Python suite passes, eight Rust tests pass, and the release sidecar rebuilt.  User reported word-highlight delay. Root cause confirmed in NowPlayingMonitor: it polled every 50ms but only emitted position changes after 500ms; the first update also incorrectly reset last_position_s to zero. Added a red/green regression test for 120ms movement, reduced the emit threshold to 100ms, and initialize the stored position from the first track event. The focused test and full Python suite pass.  User still noticed slight highlight lag after the 100ms fix. Tightened the MPRIS position gate to 10ms (effective app cadence remains its 50ms poll), and NowPlaying.position_at() extrapolates a playing sample by monotonic time elapsed before lyric selection, compensating for Qt dispatch delay. Regression test went red at a 20ms position change before the threshold adjustment and passes after; tests cover paused behavior and compensation. Full Python suite passes.  User clarified they wanted the glow band inner corners rounded, rather than only a softer edge. Replaced the square inward contour with an inset rounded-rectangle SDF while retaining square, screen-flush outer boundaries. Inner radius scales with glow width and clamps for small overlay bounds. Eight Rust tests pass, including shader validation/offscreen rendering, and the release sidecar rebuilt.  User asked for a liquid-glass texture. Added a slow procedural flow field that warps album-palette bands, plus analytic surface normals, moving specular ribbons, and a restrained cool glass sheen. Kept the translucent blend and rounded inward contour. This is a procedural glass appearance; the renderer does not sample the desktop for physical refraction. Eight Rust tests, including WGSL validation and offscreen render, pass; release sidecar rebuilt. ",
+  "current_goal": "Have the user visually review the liquid-glass glow texture.",
+  "findings": [
+    "Rune plasma shader uniform packing is corrected and covered by a test; an offscreen GPU test confirms visible pixels.",
+    "Rune's winit Wayland backend does not implement AlwaysOnTop. The Python bridge makes the sidecar select X11 when QT_QPA_PLATFORM=xcb is explicitly set; the user confirms the glow is now visible.",
+    "The user's latest live capture probe selected the default sink monitor and measured mono RMS median 0.003987, strongest-channel RMS median 0.004275, confirming audible playback reaches the detector input.",
+    "The revised live probe reported 16 beats over 10 seconds, median interval 0.544s, and strengths around 0.21–0.35. This is approximately 110 BPM; audio routing works and detector events are arriving.",
+    "At app threshold 0.3 and default min_interval_s=0.1, the spectral-flux detector emitted 26 beats over a synthetic 120 BPM tone-bed in 10 seconds, with several 0.1s inter-event gaps.",
+    "Changing only min_interval_s to 0.3 reduced the same input to 19 beats with 0.5s spacing. BeatDetector now defaults to 0.3s, matching the offline helper's prior setting.",
+    "A new regression test exercises the detector with its app defaults. It failed before the fix at 26 detections and passed after the fix at 19.",
+    "Beat input now passes through a 0.38s amplified pulse envelope that lifts opacity and color brightness; the WGSL band uses the width_px setting to scale rim thickness.",
+    "The agent shell cannot connect to the user's PulseAudio server, so live detector results must be collected on the user's desktop.",
+    "A regression test reproduced the display-edge gap: prior both-mode bounds at 1920x1080 and 18px width were [18, 18, 1884, 1044]. Bounds now touch all display edges; all five Rust tests pass and the release sidecar rebuilds.",
+    "Glow motion now scales against a 0.5s reference beat period (clamped 0.65x–1.75x) and gets a transient up to 65% acceleration from the existing beat pulse. The speed helper is covered by a Rust test.",
+    "Beat response was visually restrained at the previous 0.65x speed boost, 0.9 bloom, and 0.8 opacity gains. It now uses up to 2x transient speed factor, 2.0 bloom/thickness input, and stronger shader color/alpha gains; beat pulse envelope remains short and decaying.",
+    "Audio event path in app code is BeatDetector callback → EventBus → LyricGlowApp._on_beat → RuneOverlayBridge NDJSON beat message → Rune apply_message. User desktop logs are needed to confirm the final runtime receives beats.",
+    "User supplied a fresh live probe: device 8 pulse, correct default sink monitor, mono RMS median 0.003801, 21 detected events. Earlier app-run RMS was 0.00002 after a startup transient and no Beat detected logs, indicating a mismatch limited to that app session or playback timing.",
+    "The standalone probe and app used different effective PulseAudio sources: the helper call in BeatDetector._run had reversed arguments. The pulse device name was still logged, but PULSE_SOURCE was not set before InputStream opened, explaining default-source silence.",
+    "Latest user run logs sustained nonzero audio RMS, repeated beat events at strengths mostly 0.20–0.45 (one 0.61), and matching RuneOverlay Beat received entries; audio capture and bridge delivery are verified end to end.",
+    "Five palette colors are passed as five vec4 shader uniforms and interpolated over the moving glow; old cached palettes with fewer than five colors are upgraded from their cached cover image.",
+    "Beat response softened by roughly 25% while preserving visible event-driven speed, rim swell, brightness, and color sweep.",
+    "Active XDG config now loads glow_intensity=0.65. Shader alpha multiplier is reduced to 0.65 + 0.85 × beat pulse."
+  ],
+  "changes": [
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs and src/plasma_rim.wgsl",
+      "description": "Added a short amplified beat pulse envelope that raises glow opacity and brightness; rim thickness now scales with configured width_px."
+    },
+    {
+      "file": "config.toml, ~/.config/lyric-glow-overlay/config.toml, app/config.py, app/contracts.py",
+      "description": "Raised glow defaults to width_px=18 and intensity=0.95 to address user's report that the glow looked too thin and dim."
+    },
+    {
+      "file": "spike/rune-glow-prototype/target/release/rune-glow-prototype",
+      "description": "Rebuilt release sidecar with stronger beat response."
+    },
+    {
+      "file": "app/audio_beat.py",
+      "description": "Raised default min_interval_s to 0.3s (200 BPM upper limit) to filter rapid subdivision peaks."
+    },
+    {
+      "file": "tests/test_audio_beat.py",
+      "description": "Added a 10-second 120 BPM regression using detector defaults; checks event count and 0.4–0.6s intervals."
+    },
+    {
+      "file": "scripts/diagnose_audio_capture.py",
+      "description": "No-recording probe now runs the real app detector on live capture and reports algorithm, sensitivity, RMS, event count, and event intervals."
+    },
+    {
+      "file": "app/rune_overlay.py",
+      "description": "When Qt explicitly uses xcb, selects X11 for the Rune child process so AlwaysOnTop works under X11/XWayland."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs",
+      "description": "Correct WGSL uniform packing, regression test, offscreen GPU output test, and first compositor frame diagnostic."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs",
+      "description": "Anchored left, right, and all-edge glow bounds to the actual display perimeter; removed 2px side insets and 12px rounded-corner cutouts. Added a regression test for both-edge full-screen bounds."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs",
+      "description": "Added an integrated motion clock so glow animation speed follows detected tempo smoothly and briefly accelerates on detected beats; added tempo/speed regression coverage."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs and src/plasma_rim.wgsl",
+      "description": "Strengthened beat-linked speed acceleration, rim expansion, bloom, brightness, and alpha; added a test asserting 3x motion speed on a full hit at the reference tempo."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs and src/plasma_rim.wgsl",
+      "description": "Made beat response unmistakable with a 0.5s amplified envelope, up to 5x motion speed, a distinct phase/color sweep, larger rim swell/bloom, and stronger opacity/color gain."
+    },
+    {
+      "file": "app/audio_beat.py and tests/test_audio_beat.py",
+      "description": "Fixed Pulse monitor selection argument order, retain PULSE_SOURCE during active stream lifetime, and added a regression test for source selection and restoration."
+    },
+    {
+      "file": "app/palette.py, app/contracts.py, spike/rune-glow-prototype/src/main.rs, spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Raised cover palette extraction to five colors, allowed five-color Palette values, upgraded old caches, and rendered a five-stop moving color gradient."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/main.rs and src/plasma_rim.wgsl",
+      "description": "Reduced beat pulse envelope, speed boost, rim width/bloom, phase shift, color brightness, and opacity gain."
+    },
+    {
+      "file": "app/config.py, app/contracts.py, config.toml, ~/.config/lyric-glow-overlay/config.toml, spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Lowered overall glow intensity from 0.95 to 0.65 and reduced beat-time alpha gain for a more transparent effect."
+    },
+    {
+      "file": "app/contracts.py, app/config.py, app/main.py, config.toml, ~/.config/lyric-glow-overlay/config.toml, spike/rune-glow-prototype/src/main.rs, README.md",
+      "description": "Added configurable cascade, wall, blur, and fisheye-inspired lyric transitions using Rune-native animations. Marked sidecar poll updates animated so lyric transitions play; documented selection and restart behavior."
+    },
+    {
+      "file": "app/config.py, tests/test_config.py, spike/rune-glow-prototype/src/main.rs, README.md, ~/.config/lyric-glow-overlay/config.toml",
+      "description": "Diagnosed config precedence mismatch; aligned active user config to fisheye, log selected config and applied sidecar transition, document config priority, and cover the settings message with a Rust regression test."
+    },
+    {
+      "file": "app/contracts.py, app/config.py, config.toml, ~/.config/lyric-glow-overlay/config.toml, README.md, tests/test_contracts.py, tests/test_config.py",
+      "description": "Moved lyrics to the center and increased the default font size to 36px in active settings, project defaults, and documentation."
+    },
+    {
+      "file": "app/lrc.py, app/main.py, tests/test_lrc.py, spike/rune-glow-prototype/src/main.rs",
+      "description": "Added timed active-word estimation from adjacent lyric line timestamps, propagated active word indices to Rune, and rendered completed/current words in album palette colors with upcoming words dimmed."
+    },
+    {
+      "file": "app/now_playing.py, tests/test_now_playing.py",
+      "description": "Reduced MPRIS position emission throttle from 500ms to 100ms for responsive karaoke word updates and initialized the last emitted position from track metadata; added regression coverage."
+    },
+    {
+      "file": "app/now_playing.py, app/contracts.py, app/main.py, tests/test_now_playing.py",
+      "description": "Reduced the position update gate to 10ms and extrapolate playback position from sample time to lyric processing time, reducing update and dispatch lag."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Changed the glow band inner contour from a square offset to a rounded inset SDF, with a radius scaled to glow width; the outer screen edge remains flush."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Added animated flow distortion and translucent specular sheen over album-derived colors for a liquid-glass appearance."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Improved perceived glow definition with a fine liquid ripple and second procedural noise scale, softened specular glints, and derivative-based antialiasing on the outer and notch contours. Confirmed the compositor target is full device-pixel resolution (1920x1080 in the user's last run)."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Follow-up after the user still perceived low resolution: increased flow and ripple frequency, increased the fine-noise contribution to palette distortion, and restored tighter specular glints for more visible micro-detail."
+    },
+    {
+      "file": "spike/rune-glow-prototype/src/plasma_rim.wgsl",
+      "description": "Screenshot diagnosis showed cell-like speckling along the screen rim. Removed value-noise texture and replaced it with continuous multi-frequency waves for palette distortion; derive glass normals from the wave field's screen-space gradients."
+    }
+  ],
+  "verification": {
+    "full_python_tests": "passed",
+    "effective_config": "confirmed /home/naman/.config/lyric-glow-overlay/config.toml selected; lyric_transition=fisheye",
+    "live_audio_routing": "passed on user's machine; latest median mono RMS 0.003987",
+    "beat_regression": "red before fix (26 events/10s), green after (19 events/10s with ~0.5s intervals)",
+    "rust_tests": "passed: 7 tests, including lyric transition settings message application and GPU output coverage",
+    "rust_release_build": "passed; vendored Rune dependency warnings remain",
+    "desktop_glow_visibility": "user confirmed visible",
+    "ruff": "new probe passes; app/audio_beat.py and tests/test_audio_beat.py have existing lint findings outside this change",
+    "lyric_transitions": "config parsing and contract validation pass; full Python suite and Rust tests pass; sidecar release rebuilt",
+    "lyric_transition_config_diagnosis": "reproduced precedence mismatch (project config=fisheye, XDG config=cascade); aligned active XDG config and added explicit source/mode logs",
+    "lyrics_layout": "effective config probe confirms lyric_position=center and lyric_font_size=36; config/contracts tests passed (38)",
+    "word_highlighting": "full Python suite passed; eight Rust tests passed including active-word message propagation; release sidecar rebuilt",
+    "word_timing_limit": "LRC source is line-timed, so active word is estimated evenly between adjacent lyric timestamps",
+    "word_highlight_latency": "20ms position-movement regression was red at 50ms threshold and green at 10ms; full Python suite passes; monotonic dispatch compensation is unit tested",
+    "glow_inner_corners": "ported rounded inner SDF, preserved square screen-edge mask; eight Rust tests and shader validation passed; release sidecar rebuilt",
+    "liquid_glass_texture": "WGSL validates; eight Rust tests including offscreen rendering pass; release sidecar rebuilt",
+    "glow_definition": "Screenshot indicated cell-like edge speckling rather than a low-resolution target; removed value noise in favor of continuous multi-frequency liquid waves; eight Rust tests pass and offline release build succeeds"
+  },
+  "next_steps": [
+    "Restart the app and visually review the glow definition during playback."
+  ],
+  "run_command": "cd /home/naman/lyric-glow-overlay && QT_QPA_PLATFORM=xcb /usr/bin/python3 -u -m app.main"
+}

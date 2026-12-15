@@ -1,0 +1,24 @@
+[Unit]
+Description=Lyric Glow Overlay - Synced lyrics and music-reactive glow for Spotify
+After=graphical-session.target pipewire.service
+Wants=pipewire.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -m app.main
+WorkingDirectory=/home/naman/lyric-glow-overlay
+Restart=on-failure
+RestartSec=5
+Environment=QT_QPA_PLATFORM=xcb
+Environment=XDG_RUNTIME_DIR=%t
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.config/lyric-glow-overlay %h/.cache/lyric-glow-overlay
+
+[Install]
+WantedBy=default.target
